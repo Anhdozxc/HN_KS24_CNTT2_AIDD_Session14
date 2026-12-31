@@ -1,0 +1,130 @@
+﻿
+> test
+> node --test
+
+TAP version 13
+# (node:8676) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Shared pricing rules (src/pricing.js)
+    # Subtest: calculates regular prices below, at, and above 5 kg
+    ok 1 - calculates regular prices below, at, and above 5 kg
+      ---
+      duration_ms: 1.5359
+      type: 'test'
+      ...
+    # Subtest: adds 30% express surcharge after applying the 10% discount
+    ok 2 - adds 30% express surcharge after applying the 10% discount
+      ---
+      duration_ms: 0.2465
+      type: 'test'
+      ...
+    # Subtest: safely returns 0 for prototype keys, unknown services, or non-finite weights
+    ok 3 - safely returns 0 for prototype keys, unknown services, or non-finite weights
+      ---
+      duration_ms: 0.4133
+      type: 'test'
+      ...
+    1..3
+ok 1 - Shared pricing rules (src/pricing.js)
+  ---
+  duration_ms: 4.1192
+  type: 'suite'
+  ...
+# Subtest: Deterministic local date calculations (src/dates.js)
+    # Subtest: returns same-day pickup for express and +2 days for regular orders on fixed dates
+    ok 1 - returns same-day pickup for express and +2 days for regular orders on fixed dates
+      ---
+      duration_ms: 1.7932
+      type: 'test'
+      ...
+    1..1
+ok 2 - Deterministic local date calculations (src/dates.js)
+  ---
+  duration_ms: 2.756
+  type: 'suite'
+  ...
+# Subtest: Express laundry API integration
+    # Subtest: creates regular orders (<5 kg, 5 kg, >5 kg) matching shared preview logic and +2 day pickup
+    ok 1 - creates regular orders (<5 kg, 5 kg, >5 kg) matching shared preview logic and +2 day pickup
+      ---
+      duration_ms: 261.8784
+      type: 'test'
+      ...
+    # Subtest: creates express orders (3 kg = 78000, 5 kg = 117000) with same-day pickup and boolean express=true
+    ok 2 - creates express orders (3 kg = 78000, 5 kg = 117000) with same-day pickup and boolean express=true
+      ---
+      duration_ms: 63.6058
+      type: 'test'
+      ...
+    # Subtest: defaults express to false when omitted by legacy clients and rejects non-boolean express values
+    ok 3 - defaults express to false when omitted by legacy clients and rejects non-boolean express values
+      ---
+      duration_ms: 74.5559
+      type: 'test'
+      ...
+    # Subtest: keeps existing search, status filter, lifecycle, and daily report working with express orders
+    ok 4 - keeps existing search, status filter, lifecycle, and daily report working with express orders
+      ---
+      duration_ms: 107.099
+      type: 'test'
+      ...
+    # Subtest: returns boolean express field in GET /api/orders and POST /api/orders/:id/status
+    ok 5 - returns boolean express field in GET /api/orders and POST /api/orders/:id/status
+      ---
+      duration_ms: 26.1343
+      type: 'test'
+      ...
+    1..5
+ok 3 - Express laundry API integration
+  ---
+  duration_ms: 972.3387
+  type: 'suite'
+  ...
+# Subtest: SQLite legacy database migration and idempotency
+    # Subtest: migrates legacy DB preserving all rows/totals/IDs/dates with express=false and is idempotent on restart
+    ok 1 - migrates legacy DB preserving all rows/totals/IDs/dates with express=false and is idempotent on restart
+      ---
+      duration_ms: 399.8377
+      type: 'test'
+      ...
+    1..1
+ok 4 - SQLite legacy database migration and idempotency
+  ---
+  duration_ms: 478.6609
+  type: 'suite'
+  ...
+# Subtest: POST /api/orders discount calculation (Bug Ticket \#7)
+    # Subtest: applies 10% discount for exactly 5 kg wash_dry (expected 90000)
+    ok 1 - applies 10% discount for exactly 5 kg wash_dry (expected 90000)
+      ---
+      duration_ms: 196.8162
+      type: 'test'
+      ...
+    # Subtest: applies 10% discount at 5 kg for wash (67500) and wash_iron (135000)
+    ok 2 - applies 10% discount at 5 kg for wash (67500) and wash_iron (135000)
+      ---
+      duration_ms: 98.1376
+      type: 'test'
+      ...
+    # Subtest: does not apply discount below 5 kg and keeps 10% discount above 5 kg
+    ok 3 - does not apply discount below 5 kg and keeps 10% discount above 5 kg
+      ---
+      duration_ms: 58.0231
+      type: 'test'
+      ...
+    1..3
+ok 5 - POST /api/orders discount calculation (Bug Ticket \#7)
+  ---
+  duration_ms: 810.6412
+  type: 'suite'
+  ...
+1..5
+# tests 13
+# suites 5
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1760.9995
+
