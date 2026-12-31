@@ -9,9 +9,12 @@ export const DISCOUNT_RATE = 0.1;
 export const EXPRESS_SURCHARGE_RATE = 0.3;
 
 export function calculateOrderTotal(service, weight, express = false) {
-  const unitPrice = SERVICE_PRICES[service] || 0;
+  if (!Object.hasOwn(SERVICE_PRICES, service)) {
+    return 0;
+  }
+  const unitPrice = SERVICE_PRICES[service];
   const numericWeight = Number(weight);
-  if (!(numericWeight > 0) || unitPrice === 0) {
+  if (!Number.isFinite(numericWeight) || !(numericWeight > 0)) {
     return 0;
   }
 

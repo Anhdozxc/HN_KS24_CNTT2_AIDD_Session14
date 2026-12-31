@@ -82,6 +82,15 @@ describe('Shared pricing rules (src/pricing.js)', () => {
     assert.equal(calculateOrderTotal('wash', 5, true), 87750);
     assert.equal(calculateOrderTotal('wash_iron', 5, true), 175500);
   });
+
+  it('safely returns 0 for prototype keys, unknown services, or non-finite weights', () => {
+    assert.equal(calculateOrderTotal('toString', 5, false), 0);
+    assert.equal(calculateOrderTotal('constructor', 5, true), 0);
+    assert.equal(calculateOrderTotal('unknown', 5, false), 0);
+    assert.equal(calculateOrderTotal('wash_dry', Infinity, false), 0);
+    assert.equal(calculateOrderTotal('wash_dry', NaN, true), 0);
+    assert.equal(calculateOrderTotal('wash_dry', 0, true), 0);
+  });
 });
 
 describe('Deterministic local date calculations (src/dates.js)', () => {
@@ -194,18 +203,85 @@ describe('Express laundry API integration', () => {
     const [y, m, d] = legacyOrder.receivedDate.split('-').map(Number);
     assert.equal(legacyOrder.pickupDate, formatLocalDate(new Date(y, m - 1, d), 2));
 
-    const badRes = await fetch(`${server.baseUrl}/api/orders`, {
+    const nullRes = await fetch(`${server.baseUrl}/api/orders`, {
       method: 'POST',
       headers: {'content-type': 'application/json'},
       body: JSON.stringify({
-        customer: 'Invalid Express',
-        phone: '0902000021',
+        customer: 'Null Express',
+        phone: '0902000022',
         service: 'wash_dry',
         weight: 3,
-        express: 'true',
+        express: null,
       }),
     });
-    assert.equal(badRes.status, 400);
+    assert.equal(nullRes.status, 201);
+    assert.equal((await nullRes.json()).express, false);
+
+    for (const invalidExpress of ['true', 'false', 1, 0, {}]) {
+      const badRes = await fetch(`${server.baseUrl}/api/orders`, {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({
+          customer: 'Invalid Express',
+          phone: '0902000021',
+          service: 'wash_dry',
+          weight: 3,
+          express: invalidExpress,
+        }),
+      });
+      assert.equal(badRes.status, 400);
+    }
+  });
+
+  it('keeps existing search, status filter, lifecycle, and daily report working with express orders', async () => {
+    const createRes = await fetch(`${server.baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({
+        customer: 'Khách Báo Cáo Gấp',
+        phone: '0902000099',
+        service: 'wash_dry',
+        weight: 5,
+        express: true,
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = await createRes.json();
+    assert.equal(created.total, 117000);
+
+    // Search by phone & filter by status
+    const searchRes = await fetch(`${server.baseUrl}/api/orders?q=0902000099&status=received`);
+    assert.equal(searchRes.status, 200);
+    const found = await searchRes.json();
+    assert.equal(found.length, 1);
+    assert.equal(found[0].id, created.id);
+    assert.equal(found[0].express, true);
+
+    // Full status lifecycle: received -> washing -> ready -> delivered
+    for (const nextStatus of ['washing', 'ready', 'delivered']) {
+      const stepRes = await fetch(`${server.baseUrl}/api/orders/${created.id}/status`, {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({status: nextStatus}),
+      });
+      assert.equal(stepRes.status, 200);
+      assert.equal((await stepRes.json()).status, nextStatus);
+    }
+
+    // Invalid transition after delivered returns 409
+    const invalidStep = await fetch(`${server.baseUrl}/api/orders/${created.id}/status`, {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({status: 'cancelled'}),
+    });
+    assert.equal(invalidStep.status, 409);
+
+    // Report includes delivered express order total (seed Anh Dũng 45000 + 117000 = 162000)
+    const reportRes = await fetch(`${server.baseUrl}/api/report?date=${created.receivedDate}`);
+    assert.equal(reportRes.status, 200);
+    const report = await reportRes.json();
+    assert.equal(report.count, 2);
+    assert.equal(report.revenue, 162000);
   });
 
   it('returns boolean express field in GET /api/orders and POST /api/orders/:id/status', async () => {
